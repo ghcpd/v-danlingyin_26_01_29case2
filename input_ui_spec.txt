@@ -1,0 +1,18 @@
+Application Name: Customer Support Ticket System
+
+Entities:
+- Ticket (id, title, description, priority, status, createdAt)
+
+Statuses:
+- Open
+- In Progress
+- Resolved
+
+UI Expectations:
+- Status-based filtering
+- Priority clearly visible
+- Distinct list and detail views
+
+Constraints:
+- Desktop web application
+- Emphasis on usability and clarity
