@@ -1,0 +1,32 @@
+prompt
+
+You are a senior front-end engineer.
+Your task is to design and implement a complete Customer Support Ticket Management web application from scratch.
+
+Application Description:
+The system allows support agents to manage customer tickets through different statuses.
+
+Core Functional Requirements:
+1. The application must support:
+   - Creating support tickets with title, description, priority
+   - Viewing tickets in different statuses (Open, In Progress, Resolved)
+   - Updating ticket status
+2. The application must include:
+   - Ticket list page with status filtering
+   - Ticket detail page
+   - Ticket creation form
+3. Status changes should immediately reflect in the UI.
+
+Non-functional Requirements:
+- No backend or authentication required
+- Use mock data for tickets
+- UI should clearly represent ticket lifecycle and priority
+
+Technology:
+- Any frontend framework or vanilla JS is allowed.
+
+Deliverables:
+- App layout and navigation flow
+- Ticket data structure and state management
+- Core UI components and pages
+- Explanation of status transition handling
