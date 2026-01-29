@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Customer Support Ticket System</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --accent: #f97316;
+      --accent-2: #22d3ee;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Manrope", "SF Pro Display", system-ui, sans-serif;
+      background: radial-gradient(120% 120% at 15% 20%, rgba(34,211,238,0.1), transparent),
+                  radial-gradient(120% 120% at 80% 0%, rgba(249,115,22,0.12), transparent),
+                  var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(90deg, rgba(34,211,238,0.12), rgba(249,115,22,0.12));
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; letter-spacing: 0.6px; }
+    .shell { display: grid; grid-template-columns: 360px 1fr; gap: 12px; padding: 12px 16px; height: calc(100vh - 72px); }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .chip { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); cursor: pointer; background: transparent; }
+    .chip.active { color: var(--accent); border-color: var(--accent); background: rgba(249,115,22,0.08); }
+    .list { display: flex; flex-direction: column; gap: 8px; height: calc(100% - 48px); overflow-y: auto; padding-right: 4px; }
+    .card { padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: #0b1221; cursor: pointer; transition: border-color 120ms; }
+    .card:hover { border-color: var(--accent-2); }
+    .card .title { font-weight: 700; margin: 0 0 6px; }
+    .meta { display: flex; gap: 8px; font-size: 12px; color: var(--muted); align-items: center; flex-wrap: wrap; }
+    .badge { padding: 4px 8px; border-radius: 999px; font-weight: 700; letter-spacing: 0.3px; font-size: 11px; }
+    .priority-high { background: rgba(248,113,113,0.15); color: var(--danger); }
+    .priority-medium { background: rgba(251,191,36,0.15); color: var(--warn); }
+    .priority-low { background: rgba(52,211,153,0.15); color: var(--success); }
+    .status { text-transform: uppercase; font-weight: 800; }
+    .detail { display: grid; grid-template-rows: auto 1fr; gap: 12px; height: 100%; }
+    .detail-body { padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: #0b1221; overflow: auto; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button { border: none; border-radius: 10px; padding: 10px 12px; cursor: pointer; font-weight: 700; }
+    .btn-accent { background: var(--accent); color: #0b0b0b; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    form { display: flex; flex-direction: column; gap: 10px; }
+    label { font-size: 12px; color: var(--muted); }
+    input, textarea, select {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0b1221; color: var(--text); font-size: 14px;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; height: auto; }
+      .list { height: auto; max-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Customer Support Ticket System</div>
+    <div class="btn-row">
+      <button class="btn-ghost" id="refreshBtn">Reset Data</button>
+      <button class="btn-accent" id="newTicketBtn">New Ticket</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="panel">
+      <div class="filters" id="filters"></div>
+      <div class="list" id="ticketList"></div>
+    </section>
+
+    <section class="detail">
+      <div class="panel detail-body" id="detail"></div>
+      <div class="panel" id="createFormPanel" style="display:none;"></div>
+    </section>
+  </main>
+
+  <script>
+    const filtersEl = document.getElementById('filters');
+    const listEl = document.getElementById('ticketList');
+    const detailEl = document.getElementById('detail');
+    const formPanel = document.getElementById('createFormPanel');
+    const newTicketBtn = document.getElementById('newTicketBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    const FILTERS = ['All', 'Open', 'In Progress', 'Resolved'];
+    let state = {
+      tickets: seedTickets(),
+      activeFilter: 'All',
+      selectedId: null,
+    };
+
+    function seedTickets() {
+      const now = Date.now();
+      return [
+        { id: 'T-101', title: 'Checkout button not responding', description: 'User reports checkout button click does nothing on Safari 17.', priority: 'High', status: 'Open', createdAt: now - 3600e3 },
+        { id: 'T-102', title: 'Password reset email delay', description: 'Emails delayed for EU tenants; investigate SES rate limits.', priority: 'Medium', status: 'In Progress', createdAt: now - 7200e3 },
+        { id: 'T-103', title: 'UI copy update', description: 'Update footer legal text for Q1 release.', priority: 'Low', status: 'Resolved', createdAt: now - 86400e3 },
+      ];
+    }
+
+    function setState(patch) {
+      state = { ...state, ...patch };
+      render();
+    }
+
+    function render() {
+      renderFilters();
+      renderList();
+      renderDetail();
+      renderForm();
+    }
+
+    function renderFilters() {
+      filtersEl.innerHTML = '';
+      FILTERS.forEach(f => {
+        const btn = document.createElement('button');
+        btn.className = 'chip' + (state.activeFilter === f ? ' active' : '');
+        btn.textContent = f;
+        btn.onclick = () => setState({ activeFilter: f, selectedId: null });
+        filtersEl.appendChild(btn);
+      });
+    }
+
+    function renderList() {
+      const filtered = state.tickets.filter(t => state.activeFilter === 'All' || t.status === state.activeFilter);
+      listEl.innerHTML = '';
+      filtered.forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.onclick = () => setState({ selectedId: t.id });
+        card.innerHTML = `
+          <div class="title">${t.title}</div>
+          <div class="meta">
+            <span class="badge priority-${t.priority.toLowerCase()}">${t.priority}</span>
+            <span class="status">${t.status}</span>
+            <span>•</span>
+            <span>${new Date(t.createdAt).toLocaleString()}</span>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function renderDetail() {
+      const ticket = state.tickets.find(t => t.id === state.selectedId);
+      if (!ticket) {
+        detailEl.innerHTML = `<p style="color: var(--muted); margin:0;">Select a ticket to view details.</p>`;
+        return;
+      }
+      detailEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div>
+            <div class="badge priority-${ticket.priority.toLowerCase()}">${ticket.priority}</div>
+            <h2 style="margin:6px 0 4px;">${ticket.title}</h2>
+            <div class="meta"><span class="status">${ticket.status}</span> • ${new Date(ticket.createdAt).toLocaleString()}</div>
+          </div>
+          <button class="btn-ghost" onclick="deleteTicket('${ticket.id}')">Delete</button>
+        </div>
+        <p style="line-height:1.6;">${ticket.description}</p>
+        <div class="btn-row">
+          ${renderStatusButtons(ticket)}
+        </div>
+      `;
+    }
+
+    function renderStatusButtons(ticket) {
+      const steps = ['Open','In Progress','Resolved'];
+      return steps.map(s => `
+        <button class="${s===ticket.status ? 'btn-ghost' : 'btn-accent'}"
+          onclick="updateStatus('${ticket.id}','${s}')">${s}</button>
+      `).join('');
+    }
+
+    function renderForm() {
+      formPanel.style.display = state.showForm ? 'block' : 'none';
+      formPanel.innerHTML = state.showForm ? `
+        <h3 style="margin:0 0 8px;">Create Ticket</h3>
+        <form id="ticketForm">
+          <div>
+            <label>Title</label>
+            <input name="title" required />
+          </div>
+          <div>
+            <label>Description</label>
+            <textarea name="description" required></textarea>
+          </div>
+          <div>
+            <label>Priority</label>
+            <select name="priority">
+              <option>High</option><option>Medium</option><option>Low</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn-accent">Create</button>
+            <button type="button" class="btn-ghost" onclick="setState({showForm:false})">Cancel</button>
+          </div>
+        </form>
+      ` : '';
+
+      if (state.showForm) {
+        document.getElementById('ticketForm').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const ticket = {
+            id: 'T-' + Math.floor(Math.random()*900 + 100),
+            title: fd.get('title'),
+            description: fd.get('description'),
+            priority: fd.get('priority'),
+            status: 'Open',
+            createdAt: Date.now(),
+          };
+          setState({ tickets: [ticket, ...state.tickets], showForm: false, selectedId: ticket.id, activeFilter: 'All' });
+        };
+      }
+    }
+
+    function updateStatus(id, status) {
+      setState({
+        tickets: state.tickets.map(t => t.id === id ? { ...t, status } : t),
+        selectedId: id
+      });
+    }
+    function deleteTicket(id) {
+      setState({
+        tickets: state.tickets.filter(t => t.id !== id),
+        selectedId: null
+      });
+    }
+
+    newTicketBtn.onclick = () => setState({ showForm: true });
+    refreshBtn.onclick = () => setState({ tickets: seedTickets(), selectedId: null, activeFilter: 'All', showForm: false });
+
+    render();
+  </script>
+</body>
+</html>
